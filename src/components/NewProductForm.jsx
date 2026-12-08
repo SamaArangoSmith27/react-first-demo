@@ -4,7 +4,7 @@ import "../App.css"
 const INITIAL_PRODUCT = {
     name: "",
     price: "",
-    category_id: "",
+    category: "",
     stocked: false,
 }
 
@@ -72,12 +72,12 @@ export default function NewProductForm({ categories, onAddProduct }) {
                 Category:
                 <br />
                 <select 
-                    name="category_id"
-                    value={product.category_id}
+                    name="category"
+                    value={product.category}
                     required
                     onChange={handleChange}>
                     <option value="" key={"empty"}>--Select a category--</option>
-                    {categories.map(c => <option value={c.id} key={c.id}>{c.name}</option>)}
+                    {categories.map(c => <option value={c} key={c}>{c}</option>)}
                 </select>
             </label>
             <label>

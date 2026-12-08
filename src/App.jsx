@@ -11,7 +11,6 @@ function App() {
 
 function FilterableProductTable() {
   const [productsByCategory, setProductsByCategory] = useState(new Map());
-  const [categories, setCategories] = useState([]);
   const [error, setError] = useState(null);
   const [loading, setLoading] = useState(false);
   const [filterText, setFilterText] = useState("");
@@ -21,10 +20,9 @@ function FilterableProductTable() {
     setLoading(true);
     setError(false);
     try {
-      setProductsByCategory(await productService.getProductsByCategory());
-      setCategories(await productService.getCategories());
+      const data = await productService.getProductsByCategory();
+      setProductsByCategory(data);
     } catch(error) {
-      console.log(error.message);
       setError(error.message);
     } finally {
       setLoading(false);
@@ -79,7 +77,7 @@ function FilterableProductTable() {
         onEditProduct={handleEditProduct}
         onDeleteProduct={handleDeleteProduct} />
       <NewProductForm 
-        categories={categories}
+        categories={[...productsByCategory.keys()]}
         onAddProduct={handleAddProduct}/>
     </div>
   );
