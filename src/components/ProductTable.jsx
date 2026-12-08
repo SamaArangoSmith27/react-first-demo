@@ -10,11 +10,11 @@ export default function ProductTable(
 
   const matchesFilterText = (product, text) => product.name.toLowerCase().indexOf(text.toLowerCase()) !== -1;
 
-  productsByCategory.forEach((productsOfCategory, category) => {
+  productsByCategory?.forEach((productsOfCategory, category) => {
     // filter out only products that match our stateful filters (filterText, inStockOnly)
     const productRowsToDisplay = productsOfCategory
       .filter(p => matchesFilterText(p, filterText) && (!inStockOnly || p.stocked))
-      .map(p => <ProductRow product={p} key={p.name} onDeleteProduct={onDeleteProduct}/>);
+      .map(p => <ProductRow product={p} key={p.id} onDeleteProduct={onDeleteProduct}/>);
     
     // if there are not any product rows to display for this category, we will skip to the next
     if(productRowsToDisplay.length === 0) return;

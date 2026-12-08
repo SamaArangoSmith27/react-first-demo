@@ -1,41 +1,49 @@
-import SEED_PRODUCTS from "../data/products.json"
+import { supabase as db } from "./supabase";
 
-const STORAGE_KEY = "mock_products_db";
+export async function getProductsByCategory() {
+    const { data, error} = await db
+        .from('category')
+        .select('name, products:product(*)');
 
-function getProducts() {
-    const data = localStorage.getItem(STORAGE_KEY);
-    if(!data) {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(SEED_PRODUCTS));
-        return SEED_PRODUCTS;
+    if(error) {
+        throw new Error(`Failed to load products: ${error.message}`);
     }
-    return JSON.parse(data);
+    
+    return new Map((data ?? []).map((cat) => [cat.name, cat.products]));
 }
 
-function organizeByCategory(products) {
-    const productsByCategory = new Map();
-    for (const product of products) {
-        if(productsByCategory.has(product.category)) {
-            productsByCategory.get(product.category).push(product);
-        } else {
-            productsByCategory.set(product.category, [product])
-        }
+export async function saveProduct(product) {
+    const { data, error } = await db
+        .from('product')
+        .upsert(product)
+        .select()
+        .single();
+    
+    if(error) {
+        throw new Error(`Failed to save product: ${error.message}`);
     }
-    return productsByCategory;
-}   
 
-export function getProductsByCategory() {
-    return organizeByCategory(getProducts());
-}
-
-export function saveProduct(product) {
-    const existingProducts = getProducts();
-    if(existingProducts.find(p => p.name === product.name)) throw new Error("Cannot have duplicate product name");
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...existingProducts, product]));
-    return product;
+    return data;
 } 
 
-export function deleteProduct(product) {
-    const existingProducts = getProducts();
-    localStorage.setItem(STORAGE_KEY, JSON.stringify([...existingProducts.filter(p => p.name !== product.name)]));
-    return product;
+export async function deleteProduct(product) {
+    const { error } = await db
+        .from('product')
+        .delete()
+        .eq('id', product.id);
+
+    if (error) {
+        throw new Error(`Failed to delete product: ${error.message}`);
+    }
+
+}
+
+export async function getCategories() {
+    const { data, error } = await db
+        .from('category')
+        .select();
+
+    if (error) throw new Error(`Failed to load categories: ${error.message}`);
+
+    return data;
 }

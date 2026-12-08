@@ -3,42 +3,66 @@ import ProductTable from './components/ProductTable';
 import SearchBar from './components/SearchBar';
 import NewProductForm from './components/NewProductForm'
 import * as productService from './service/product-service';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 
 function App() {
   return <FilterableProductTable/>
 }
 
 function FilterableProductTable() {
-  const [productsByCategory, setProductsByCategory] = useState(productService.getProductsByCategory());
+  const [productsByCategory, setProductsByCategory] = useState(new Map());
+  const [categories, setCategories] = useState([]);
+  const [error, setError] = useState(null);
+  const [loading, setLoading] = useState(false);
   const [filterText, setFilterText] = useState("");
   const [inStockOnly, setInStockOnly] = useState(false);
 
-  function handleAddProduct(product) {
+  async function fetchData() {
+    setLoading(true);
+    setError(false);
+    try {
+      setProductsByCategory(await productService.getProductsByCategory());
+      setCategories(await productService.getCategories());
+    } catch(error) {
+      console.log(error.message);
+      setError(error.message);
+    } finally {
+      setLoading(false);
+    }
+  }
+
+  useEffect(() => {
+    fetchData();
+  }, []);
+
+  async function handleAddProduct(product) {
     try {
       // attempt to update the DB
-      productService.saveProduct(product); 
+      await productService.saveProduct(product); 
       // if successful, we update state to tell React to re-render
-      setProductsByCategory(productService.getProductsByCategory()); // we re-fetch since it's quick, but there are better ways to do this
+      await fetchData(); // refetch data, though we can do this better
     } catch(error) {
       alert(`Could not add product: ${product.name}. ${error.message}`);
     } 
   }
 
-  function handleEditProduct(product) {
+  async function handleEditProduct(product) {
     // TODO
   }
 
-  function handleDeleteProduct(product) {
+  async function handleDeleteProduct(product) {
     try {
       // attempt to delete the product from the DB
-      productService.deleteProduct(product);
+      await productService.deleteProduct(product);
       // if successful, we update state to tell React to re-render
-      setProductsByCategory(productService.getProductsByCategory());
+      await fetchData();
     } catch(error) {
       alert(`Could not delete product: ${product.name}`);
     }
   }
+
+  if(error) return (<p>{error}</p>);
+  if(loading) return (<p>...loading</p>);
 
   return (
     <div> 
@@ -55,7 +79,7 @@ function FilterableProductTable() {
         onEditProduct={handleEditProduct}
         onDeleteProduct={handleDeleteProduct} />
       <NewProductForm 
-        categories={[...productsByCategory.keys()]}
+        categories={categories}
         onAddProduct={handleAddProduct}/>
     </div>
   );
